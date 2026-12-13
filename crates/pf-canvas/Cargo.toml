@@ -1,0 +1,10 @@
+[package]
+name = "pf-canvas"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pf-core = { path = "../pf-core" }
+base64.workspace = true
+image.workspace = true
+tiny-skia.workspace = true

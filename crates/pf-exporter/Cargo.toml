@@ -1,0 +1,9 @@
+[package]
+name = "pf-exporter"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pf-core = { path = "../pf-core" }
+zip.workspace = true
+walkdir.workspace = true

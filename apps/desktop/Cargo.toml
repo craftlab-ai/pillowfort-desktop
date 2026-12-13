@@ -1,0 +1,21 @@
+[package]
+name = "pillowfort-desktop"
+version.workspace = true
+edition.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+pf-core = { path = "../../crates/pf-core" }
+pf-storage = { path = "../../crates/pf-storage" }
+pf-canvas = { path = "../../crates/pf-canvas" }
+pf-ai = { path = "../../crates/pf-ai" }
+pf-exporter = { path = "../../crates/pf-exporter" }
+pf-runtime = { path = "../../crates/pf-runtime" }
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

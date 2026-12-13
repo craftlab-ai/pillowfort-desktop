@@ -1,0 +1,12 @@
+[package]
+name = "pf-ai"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pf-core = { path = "../pf-core" }
+pf-canvas = { path = "../pf-canvas" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+*.pdb
+pillowfort-data/
+.DS_Store
+Thumbs.db

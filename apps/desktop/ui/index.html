@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pillowfort Desktop — AI Game Studio (Rust)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">PF</div>
+        <div>
+          <div class="brand-title">Pillowfort</div>
+          <div class="brand-sub">Rust Desktop Studio</div>
+        </div>
+      </div>
+
+      <button id="btn-new-game" class="btn btn-primary btn-full">+ Novo Jogo com IA</button>
+
+      <div class="section-label">Meus Projetos</div>
+      <div id="projects-list" class="list"></div>
+
+      <div class="section-label">Galeria &amp; Remix</div>
+      <div id="templates-list" class="list"></div>
+
+      <div class="sidebar-footer">
+        <button id="btn-settings" class="btn btn-ghost btn-full">⚙️ Configurar IA (BYOK)</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header class="topbar">
+        <div class="project-meta">
+          <h1 id="active-project-name">Carregando...</h1>
+          <span id="active-revision-badge" class="badge">v1</span>
+        </div>
+
+        <div class="mode-toggle">
+          <button id="btn-mode-play" class="toggle-btn active">▶ Play</button>
+          <button id="btn-mode-edit" class="toggle-btn">✏️ Edit (In-Canvas)</button>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-autofix" class="btn btn-danger hidden">🛠️ Auto-Fix (<span id="error-count">0</span>)</button>
+          <button id="btn-remix" class="btn btn-ghost">🔀 Remix</button>
+          <button id="btn-export" class="btn btn-ghost">📦 Exportar ZIP</button>
+        </div>
+      </header>
+
+      <!-- Notification Banner for Background Jobs -->
+      <div id="job-banner" class="job-banner hidden">
+        <span id="job-banner-text">Processando em segundo plano...</span>
+        <button id="btn-apply-staging" class="btn btn-primary btn-sm hidden">Aplicar Nova Versão</button>
+      </div>
+
+      <!-- Center Stage: Game Viewport + In-Canvas Overlay -->
+      <div class="stage-wrapper">
+        <div class="viewport-container">
+          <iframe id="game-frame" class="game-frame" sandbox="allow-scripts allow-pointer-lock"></iframe>
+
+          <!-- Overlay transparente para desenho e pins no modo Edit -->
+          <canvas id="annotation-canvas" class="annotation-canvas hidden"></canvas>
+          <div id="pins-layer" class="pins-layer hidden"></div>
+
+          <!-- Barra de ferramentas flutuante In-Canvas -->
+          <div id="canvas-toolbar" class="canvas-toolbar hidden">
+            <button data-tool="freehand" class="tool-btn active" title="Pincel Livre">🖌️</button>
+            <button data-tool="circle" class="tool-btn" title="Círculo">⭕</button>
+            <button data-tool="rect" class="tool-btn" title="Retângulo">▭</button>
+            <button data-tool="arrow" class="tool-btn" title="Seta">↗️</button>
+            <button data-tool="pin" class="tool-btn" title="Fixar Pin de Comentário">📍</button>
+            <div class="divider"></div>
+            <input id="stroke-color" type="color" value="#f43f5e" title="Cor do traço" />
+            <button id="btn-clear-annotations" class="tool-btn" title="Limpar anotações">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Right Panel: Prompt / Pins / Timeline -->
+        <aside class="inspector">
+          <div class="inspector-tabs">
+            <button data-tab="edit" class="tab-btn active">Edição IA</button>
+            <button data-tab="history" class="tab-btn">Versões</button>
+          </div>
+
+          <div id="tab-edit" class="tab-pane">
+            <label class="field-label">Instrução para a IA</label>
+            <textarea id="edit-prompt" rows="4" placeholder="Ex: Deixe o pulo mais alto, mude o céu para roxo neon ou corrija o ponto marcado no Pin #1..."></textarea>
+
+            <div class="pins-summary">
+              <div class="field-label">Pins na Tela (<span id="pins-count">0</span>)</div>
+              <div id="pins-list" class="pins-list-items">
+                <div class="empty-hint">No modo Edit, selecione 📍 e clique no jogo para fixar um comentário.</div>
+              </div>
+            </div>
+
+            <button id="btn-submit-edit" class="btn btn-primary btn-full">✨ Aplicar em Background</button>
+            <p class="helper-text">Você pode voltar para <strong>▶ Play</strong> enquanto a IA gera a nova revisão.</p>
+          </div>
+
+          <div id="tab-history" class="tab-pane hidden">
+            <div class="field-label">Timeline de Revisões (Undo / Rollback)</div>
+            <div id="revisions-list" class="revisions-list"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Novo Jogo (Prompt / Modo Guiado / Sketch) -->
+  <div id="modal-new-game" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Criar Novo Jogo com IA</h2>
+        <button class="modal-close" data-close="modal-new-game">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Título</label>
+            <input id="ng-title" type="text" placeholder="Ex: Astro Hopper" />
+          </div>
+          <div>
+            <label class="field-label">Dimensão</label>
+            <select id="ng-dimension">
+              <option value="2d">2D (Canvas)</option>
+              <option value="3d">3D (WebGL / Projetivo)</option>
+            </select>
+          </div>
+        </div>
+        <label class="field-label">Conceito do Jogo</label>
+        <textarea id="ng-concept" rows="3" placeholder="Descreva a ideia principal do jogo..."></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Gênero</label>
+            <input id="ng-genre" type="text" value="Arcade Platformer" />
+          </div>
+          <div>
+            <label class="field-label">Estilo Visual</label>
+            <input id="ng-style" type="text" value="Neon Minimalista / Synthwave" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Mecânica Central</label>
+            <input id="ng-mechanic" type="text" value="Pular plataformas, desviar de obstáculos e coletar energia" />
+          </div>
+          <div>
+            <label class="field-label">Controles</label>
+            <input id="ng-controls" type="text" value="WASD / Setas + Espaço" />
+          </div>
+        </div>
+
+        <label class="field-label">Rascunho / Imagem de Referência (opcional)</label>
+        <input id="ng-sketch" type="file" accept="image/png,image/jpeg" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modal-new-game">Cancelar</button>
+        <button id="btn-confirm-new-game" class="btn btn-primary">🚀 Gerar Jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações de IA (BYOK) -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Configurar Provedor de IA (BYOK)</h2>
+        <button class="modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Provedor</label>
+        <select id="cfg-provider">
+          <option value="gemini">Google Gemini (Padrão Pillowfort)</option>
+          <option value="open_ai">OpenAI (GPT-4o / o3)</option>
+          <option value="anthropic">Anthropic (Claude Sonnet)</option>
+        </select>
+
+        <label class="field-label">Modelo</label>
+        <input id="cfg-model" type="text" value="gemini-2.5-flash" />
+
+        <label class="field-label">API Key</label>
+        <input id="cfg-apikey" type="password" placeholder="Cole sua API Key aqui..." />
+
+        <label class="field-label">Base URL Customizada (opcional)</label>
+        <input id="cfg-baseurl" type="text" placeholder="Deixe vazio para usar o endpoint oficial" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modal-settings">Fechar</button>
+        <button id="btn-save-settings" class="btn btn-primary">Salvar Configuração</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
