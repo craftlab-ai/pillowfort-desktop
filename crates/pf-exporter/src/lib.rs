@@ -50,3 +50,52 @@ pub fn export_revision_to_zip(revision_dir: &Path, output_zip_path: &Path) -> Co
     zip.finish().map_err(|e| CoreError::Export(e.to_string()))?;
     Ok(count)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zip::ZipArchive;
+
+    #[test]
+    fn exports_nested_revision_files_into_valid_zip() {
+        let base = std::env::temp_dir().join(format!("pf_exp_test_{}", pf_core::new_id()));
+        let rev_dir = base.join("rev");
+        std::fs::create_dir_all(rev_dir.join("assets")).unwrap();
+        std::fs::write(rev_dir.join("index.html"), "<h1>Game</h1>").unwrap();
+        std::fs::write(rev_dir.join("assets").join("meta.json"), r#"{"v":1}"#).unwrap();
+
+        let out_zip = base.join("out").join("game.zip");
+        let count = export_revision_to_zip(&rev_dir, &out_zip).unwrap();
+        assert_eq!(count, 2);
+        assert!(out_zip.exists());
+
+        let file = File::open(&out_zip).unwrap();
+        let mut archive = ZipArchive::new(file).unwrap();
+        assert_eq!(archive.len(), 2);
+
+        let mut html = String::new();
+        archive
+            .by_name("index.html")
+            .unwrap()
+            .read_to_string(&mut html)
+            .unwrap();
+        assert_eq!(html, "<h1>Game</h1>");
+
+        let mut meta = String::new();
+        archive
+            .by_name("assets/meta.json")
+            .unwrap()
+            .read_to_string(&mut meta)
+            .unwrap();
+        assert_eq!(meta, r#"{"v":1}"#);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn returns_error_for_missing_revision_dir() {
+        let missing = std::env::temp_dir().join(format!("pf_missing_{}", pf_core::new_id()));
+        let out_zip = std::env::temp_dir().join(format!("pf_missing_{}.zip", pf_core::new_id()));
+        assert!(export_revision_to_zip(&missing, &out_zip).is_err());
+    }
+}

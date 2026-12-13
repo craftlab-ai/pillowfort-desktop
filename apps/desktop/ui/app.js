@@ -39,11 +39,13 @@ async function init() {
 
   const cfg = await invoke('load_ai_config');
   if (cfg) {
-    el('cfg-provider').value = cfg.provider;
-    el('cfg-model').value = cfg.model;
-    el('cfg-apikey').value = cfg.api_key;
+    el('cfg-provider').value = cfg.provider || 'antigravity';
+    el('cfg-model').value = cfg.model || '';
+    el('cfg-apikey').value = cfg.api_key || '';
     el('cfg-baseurl').value = cfg.base_url || '';
   }
+  syncProviderUi();
+  refreshAgyStatus();
 
   await listen('pf:job_update', (event) => {
     const job = event.payload;
@@ -422,7 +424,15 @@ function bindEvents() {
 
   // Modais
   el('btn-new-game').onclick = () => el('modal-new-game').classList.remove('hidden');
-  el('btn-settings').onclick = () => el('modal-settings').classList.remove('hidden');
+  el('btn-settings').onclick = () => {
+    el('modal-settings').classList.remove('hidden');
+    syncProviderUi();
+    refreshAgyStatus();
+  };
+  el('cfg-provider').onchange = () => {
+    syncProviderUi();
+    if (el('cfg-provider').value === 'antigravity') refreshAgyStatus();
+  };
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.onclick = () => el(btn.dataset.close).classList.add('hidden');
   });
@@ -476,6 +486,32 @@ function readFileAsDataUrl(file) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+function syncProviderUi() {
+  const isAgy = el('cfg-provider').value === 'antigravity';
+  el('agy-status-box').classList.toggle('hidden', !isAgy);
+  el('cfg-apikey').disabled = isAgy;
+  el('cfg-apikey').placeholder = isAgy
+    ? 'Não necessária (usa sua assinatura do Antigravity via agy login)'
+    : 'Cole sua API Key aqui...';
+  el('cfg-model').placeholder = isAgy
+    ? 'Vazio = modelo padrão da assinatura Antigravity'
+    : 'ex: gemini-2.5-flash, gpt-4o, claude-sonnet-4-20250514';
+}
+
+async function refreshAgyStatus() {
+  const box = el('agy-status-box');
+  if (!box) return;
+  try {
+    const customPath = el('cfg-baseurl').value.trim() || null;
+    const status = await invoke('check_antigravity_status', { customPath });
+    box.textContent = status.available
+      ? `✅ ${status.message} (${status.binary_path})`
+      : `⚠️ ${status.message}`;
+  } catch (e) {
+    box.textContent = `⚠️ Não foi possível verificar o agy CLI: ${e}`;
+  }
 }
 
 function escapeHtml(str) {

@@ -2468,12 +2468,23 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 name = "pf-ai"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "pf-canvas",
  "pf-core",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "pf-assets"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "image",
+ "pf-core",
+ "serde",
 ]
 
 [[package]]
@@ -2582,6 +2593,7 @@ name = "pillowfort-desktop"
 version = "0.1.0"
 dependencies = [
  "pf-ai",
+ "pf-assets",
  "pf-canvas",
  "pf-core",
  "pf-exporter",

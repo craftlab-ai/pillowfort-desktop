@@ -13,6 +13,7 @@ pf-canvas = { path = "../../crates/pf-canvas" }
 pf-ai = { path = "../../crates/pf-ai" }
 pf-exporter = { path = "../../crates/pf-exporter" }
 pf-runtime = { path = "../../crates/pf-runtime" }
+pf-assets = { path = "../../crates/pf-assets" }
 tauri = { version = "2", features = [] }
 serde.workspace = true
 serde_json.workspace = true

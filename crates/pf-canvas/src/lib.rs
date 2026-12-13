@@ -58,13 +58,13 @@ pub fn composite_annotations(
     let pdata = pixmap.data();
     for i in (0..pdata.len()).step_by(4) {
         let a = pdata[i + 3] as u32;
-        if a == 0 {
-            out_rgba[i..i + 4].copy_from_slice(&[0, 0, 0, 0]);
-        } else {
-            out_rgba[i] = ((pdata[i] as u32 * 255) / a).min(255) as u8;
-            out_rgba[i + 1] = ((pdata[i + 1] as u32 * 255) / a).min(255) as u8;
-            out_rgba[i + 2] = ((pdata[i + 2] as u32 * 255) / a).min(255) as u8;
+        if let Some(r) = (pdata[i] as u32 * 255).checked_div(a) {
+            out_rgba[i] = r.min(255) as u8;
+            out_rgba[i + 1] = ((pdata[i + 1] as u32 * 255).checked_div(a).unwrap_or(0)).min(255) as u8;
+            out_rgba[i + 2] = ((pdata[i + 2] as u32 * 255).checked_div(a).unwrap_or(0)).min(255) as u8;
             out_rgba[i + 3] = a as u8;
+        } else {
+            out_rgba[i..i + 4].copy_from_slice(&[0, 0, 0, 0]);
         }
     }
 

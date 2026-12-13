@@ -2,7 +2,10 @@
 
 mod templates;
 
-use pf_ai::AiClient;
+use pf_ai::{check_antigravity_cli, AiClient, AntigravityStatus};
+use pf_assets::{
+    generate_pixel_sprite, synthesize_sfx, GeneratedAsset, SfxPreset, SpriteSpec,
+};
 use pf_core::{
     AiConfig, GameFile, GuidedCreationInput, InCanvasEditPayload, Project, Revision, TemplateMeta,
 };
@@ -120,8 +123,18 @@ fn save_ai_config(state: State<AppState>, config: AiConfig) -> Result<(), String
 }
 
 #[tauri::command]
-fn load_ai_config(state: State<AppState>) -> Result<Option<AiConfig>, String> {
-    state.storage.load_ai_config().map_err(|e| e.to_string())
+fn load_ai_config(state: State<AppState>) -> Result<AiConfig, String> {
+    let cfg = state
+        .storage
+        .load_ai_config()
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    Ok(cfg)
+}
+
+#[tauri::command]
+async fn check_antigravity_status(custom_path: Option<String>) -> AntigravityStatus {
+    check_antigravity_cli(custom_path.as_deref()).await
 }
 
 #[tauri::command]
@@ -133,7 +146,7 @@ async fn create_game_with_ai(
         .storage
         .load_ai_config()
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Configure sua chave de IA em Configurações (⚙️) antes de gerar jogos.".to_string())?;
+        .unwrap_or_default();
 
     let generated = state
         .ai
@@ -165,7 +178,7 @@ fn submit_in_canvas_edit(
         .storage
         .load_ai_config()
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Configure sua chave de IA em Configurações (⚙️) antes de editar com IA.".to_string())?;
+        .unwrap_or_default();
 
     let job_id = pf_core::new_id();
     let job_id_ret = job_id.clone();
@@ -249,7 +262,7 @@ async fn autofix_runtime_errors(
         .storage
         .load_ai_config()
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Configure sua chave de IA em Configurações (⚙️).".to_string())?;
+        .unwrap_or_default();
 
     let current_files = state
         .storage
@@ -303,6 +316,16 @@ fn export_project_zip(
 
     let count = export_revision_to_zip(&rev_dir, &zip_path).map_err(|e| e.to_string())?;
     Ok(format!("{} ({} arquivos)", zip_path.display(), count))
+}
+
+#[tauri::command]
+fn generate_sprite_asset(spec: SpriteSpec) -> Result<GeneratedAsset, String> {
+    generate_pixel_sprite(&spec).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn generate_sfx_asset(preset: SfxPreset, seed: u64) -> Result<GeneratedAsset, String> {
+    synthesize_sfx(preset, seed).map_err(|e| e.to_string())
 }
 
 fn main() {
@@ -388,10 +411,13 @@ fn main() {
             read_revision_files,
             save_ai_config,
             load_ai_config,
+            check_antigravity_status,
             create_game_with_ai,
             submit_in_canvas_edit,
             autofix_runtime_errors,
             export_project_zip,
+            generate_sprite_asset,
+            generate_sfx_asset,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Pillowfort Desktop");

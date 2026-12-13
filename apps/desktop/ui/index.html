@@ -176,19 +176,24 @@
       <div class="modal-body">
         <label class="field-label">Provedor</label>
         <select id="cfg-provider">
-          <option value="gemini">Google Gemini (Padrão Pillowfort)</option>
-          <option value="open_ai">OpenAI (GPT-4o / o3)</option>
-          <option value="anthropic">Anthropic (Claude Sonnet)</option>
+          <option value="antigravity">Antigravity (Sua Assinatura via agy CLI — Padrão)</option>
+          <option value="gemini">Google Gemini (API Key BYOK)</option>
+          <option value="open_ai">OpenAI (GPT-4o / o3 — BYOK)</option>
+          <option value="anthropic">Anthropic (Claude Sonnet — BYOK)</option>
         </select>
 
-        <label class="field-label">Modelo</label>
-        <input id="cfg-model" type="text" value="gemini-2.5-flash" />
+        <div id="agy-status-box" class="hint-text" style="margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);">
+          Verificando Antigravity CLI (<code>agy</code>)...
+        </div>
 
-        <label class="field-label">API Key</label>
-        <input id="cfg-apikey" type="password" placeholder="Cole sua API Key aqui..." />
+        <label class="field-label">Modelo (opcional no Antigravity)</label>
+        <input id="cfg-model" type="text" placeholder="Vazio = modelo padrão da assinatura Antigravity" />
 
-        <label class="field-label">Base URL Customizada (opcional)</label>
-        <input id="cfg-baseurl" type="text" placeholder="Deixe vazio para usar o endpoint oficial" />
+        <label class="field-label" id="lbl-apikey">API Key</label>
+        <input id="cfg-apikey" type="password" placeholder="Não necessária no modo Antigravity (usa agy login)" />
+
+        <label class="field-label" id="lbl-baseurl">Caminho customizado do agy / Base URL (opcional)</label>
+        <input id="cfg-baseurl" type="text" placeholder="Deixe vazio para detectar automaticamente" />
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="modal-settings">Fechar</button>

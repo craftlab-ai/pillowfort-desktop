@@ -136,9 +136,10 @@ pub struct GuidedCreationInput {
     pub sketch_png_base64: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum AiProviderKind {
+    Antigravity,
     Gemini,
     OpenAi,
     Anthropic,
@@ -150,6 +151,17 @@ pub struct AiConfig {
     pub api_key: String,
     pub model: String,
     pub base_url: Option<String>,
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        Self {
+            provider: AiProviderKind::Antigravity,
+            api_key: String::new(),
+            model: String::new(),
+            base_url: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

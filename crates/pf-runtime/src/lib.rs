@@ -131,3 +131,37 @@ pub fn guess_mime(path: &str) -> String {
         .essence_str()
         .to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn injects_bridge_into_head_idempotently() {
+        let html = "<!doctype html><html><head><title>Game</title></head><body></body></html>";
+        let injected = inject_bridge_into_html(html);
+        assert!(injected.contains("window.__PF_BRIDGE__"));
+        assert!(injected.find("<head>").unwrap() < injected.find("window.__PF_BRIDGE__").unwrap());
+
+        // Second call must be idempotent
+        let again = inject_bridge_into_html(&injected);
+        assert_eq!(injected, again);
+    }
+
+    #[test]
+    fn injects_bridge_when_head_is_missing() {
+        let html = "<canvas id='game'></canvas>";
+        let injected = inject_bridge_into_html(html);
+        assert!(injected.starts_with("<script>"));
+        assert!(injected.contains("window.__PF_BRIDGE__"));
+        assert!(injected.ends_with(html));
+    }
+
+    #[test]
+    fn guesses_common_game_asset_mimes() {
+        assert_eq!(guess_mime("index.html"), "text/html");
+        assert_eq!(guess_mime("assets/sprite.png"), "image/png");
+        assert_eq!(guess_mime("audio/jump.wav"), "audio/wav");
+        assert_eq!(guess_mime("styles.css"), "text/css");
+    }
+}

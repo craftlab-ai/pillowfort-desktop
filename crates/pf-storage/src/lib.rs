@@ -476,3 +476,113 @@ fn parse_dt(s: &str) -> DateTime<Utc> {
         .map(|d| d.with_timezone(&Utc))
         .unwrap_or_else(|_| Utc::now())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pf_core::AiProviderKind;
+
+    fn temp_storage() -> (PathBuf, Storage) {
+        let dir = std::env::temp_dir().join(format!("pf_storage_test_{}", new_id()));
+        let storage = Storage::open(&dir).unwrap();
+        (dir, storage)
+    }
+
+    #[test]
+    fn project_lifecycle_revisions_rollback_and_remix() {
+        let (dir, storage) = temp_storage();
+
+        let initial_files = vec![
+            GameFile {
+                path: "index.html".into(),
+                content: "<html>v1</html>".into(),
+            },
+            GameFile {
+                path: "style.css".into(),
+                content: "body{}".into(),
+            },
+        ];
+
+        let (proj, rev1) = storage
+            .create_project(
+                "Neon Runner".into(),
+                "2D arcade".into(),
+                GameDimension::TwoD,
+                &initial_files,
+                "Initial".into(),
+            )
+            .unwrap();
+
+        assert_eq!(storage.list_projects().unwrap().len(), 1);
+        assert_eq!(proj.active_revision_id, rev1.id);
+
+        // Create rev2 overriding only index.html; style.css must be inherited
+        let rev2 = storage
+            .create_revision(
+                &proj.id,
+                Some(rev1.id.clone()),
+                "Updated html".into(),
+                &[GameFile {
+                    path: "index.html".into(),
+                    content: "<html>v2</html>".into(),
+                }],
+                true,
+            )
+            .unwrap();
+        assert_eq!(rev2.number, 2);
+
+        let rev2_files = storage.read_revision_files(&proj.id, &rev2.id).unwrap();
+        assert_eq!(rev2_files.len(), 2);
+        let html = rev2_files.iter().find(|f| f.path == "index.html").unwrap();
+        assert_eq!(html.content, "<html>v2</html>");
+
+        // Rollback to rev1
+        let rolled = storage.set_active_revision(&proj.id, &rev1.id).unwrap();
+        assert_eq!(rolled.active_revision_id, rev1.id);
+
+        // Remix project
+        let (remixed, remix_rev) = storage
+            .remix_project(&proj.id, "Neon Runner Remix".into())
+            .unwrap();
+        assert_ne!(remixed.id, proj.id);
+        assert_eq!(remixed.active_revision_id, remix_rev.id);
+        assert_eq!(storage.list_projects().unwrap().len(), 2);
+
+        // Delete original
+        storage.delete_project(&proj.id).unwrap();
+        assert_eq!(storage.list_projects().unwrap().len(), 1);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rejects_path_traversal_and_persists_ai_config() {
+        let (dir, storage) = temp_storage();
+
+        assert!(sanitize_rel_path("../secret.txt").is_err());
+        assert!(sanitize_rel_path("a/../../etc/passwd").is_err());
+        assert!(sanitize_rel_path("").is_err());
+        assert!(sanitize_rel_path("/").is_err());
+        assert_eq!(
+            sanitize_rel_path("/abs/path.js").unwrap(),
+            PathBuf::from("abs").join("path.js")
+        );
+        assert_eq!(
+            sanitize_rel_path("assets/sprites/hero.png").unwrap(),
+            PathBuf::from("assets").join("sprites").join("hero.png")
+        );
+
+        let cfg = AiConfig {
+            provider: AiProviderKind::Gemini,
+            api_key: "test-key".into(),
+            model: "gemini-2.5-flash".into(),
+            base_url: None,
+        };
+        storage.save_ai_config(&cfg).unwrap();
+        let loaded = storage.load_ai_config().unwrap().unwrap();
+        assert_eq!(loaded.api_key, "test-key");
+        assert_eq!(loaded.model, "gemini-2.5-flash");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
