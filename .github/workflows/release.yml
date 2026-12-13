@@ -50,6 +50,6 @@ jobs:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.1.0-manual' }}
           releaseName: 'Pillowfort Desktop __VERSION__'
           releaseBody: 'Native desktop installers for Windows (.msi / .exe), macOS (.dmg), and Linux (.AppImage / .deb).'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
