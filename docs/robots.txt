@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://craftlab-ai.github.io/pillowfort-desktop/sitemap.xml

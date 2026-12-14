@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::process::Stdio;
-use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -280,10 +279,11 @@ impl AiClient {
         );
 
         let mut cmd = Command::new(&bin);
-        cmd.arg("--print")
-            .arg("--disable-slash-commands")
+        cmd.arg("--disable-slash-commands")
             .arg("--output-format")
             .arg("text")
+            .arg("--effort")
+            .arg("low")
             .arg("--print-timeout")
             .arg("180s");
 
@@ -311,7 +311,31 @@ impl AiClient {
 
         full_prompt.push_str(user_prompt);
 
-        cmd.stdin(Stdio::piped())
+        // `agy --print` requires the prompt attached to the flag (`--print=<prompt>`).
+        // For very large prompts (> 20 KB), stage into a temp file via `--add-dir`
+        // to stay safely below Windows CreateProcess command-line length limits.
+        if full_prompt.len() <= 20_000 {
+            cmd.arg(format!("--print={}", full_prompt));
+        } else {
+            let dir = match temp_dir {
+                Some(ref existing) => existing.clone(),
+                None => {
+                    let d = std::env::temp_dir().join(format!("pf-agy-{}", new_id()));
+                    let _ = std::fs::create_dir_all(&d);
+                    cmd.arg("--add-dir").arg(&d);
+                    temp_dir = Some(d.clone());
+                    d
+                }
+            };
+            let prompt_path = dir.join("prompt.txt");
+            let _ = std::fs::write(&prompt_path, full_prompt.as_bytes());
+            cmd.arg(format!(
+                "--print=Read the file `{}` and follow all instructions strictly. Do NOT write files to disk or run shell commands. Return ONLY the single raw JSON object requested.",
+                prompt_path.display()
+            ));
+        }
+
+        cmd.stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -321,7 +345,7 @@ impl AiClient {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
 
-        let mut child = cmd.spawn().map_err(|e| {
+        let child = cmd.spawn().map_err(|e| {
             if let Some(ref d) = temp_dir {
                 let _ = std::fs::remove_dir_all(d);
             }
@@ -331,20 +355,6 @@ impl AiClient {
                 e
             ))
         })?;
-
-        if let Some(mut stdin) = child.stdin.take() {
-            let write_res = stdin.write_all(full_prompt.as_bytes()).await;
-            let _ = stdin.shutdown().await;
-            if let Err(e) = write_res {
-                if let Some(ref d) = temp_dir {
-                    let _ = std::fs::remove_dir_all(d);
-                }
-                return Err(CoreError::AiProvider(format!(
-                    "Falha ao enviar prompt para o Antigravity CLI: {}",
-                    e
-                )));
-            }
-        }
 
         let output = child.wait_with_output().await.map_err(|e| {
             if let Some(ref d) = temp_dir {

@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pillowfort Desktop — AI 2D/3D Game Studio in Rust (Tauri v2) | CraftLab AI</title>
+<meta name="description" content="Pillowfort Desktop is an open-source AI-native 2D/3D Game Studio built in Rust + Tauri v2. Create playable games from prompts, draw In-Canvas visual edits, hot-swap revisions in the background, remix, and export standalone ZIP packages. Powered by your Antigravity subscription (agy CLI) or BYOK.">
+<meta name="keywords" content="Pillowfort Desktop, Rust game studio, Tauri v2, AI game generator, In-Canvas visual editing, Antigravity CLI, CraftLab AI, 2D 3D game creator, open source">
+<link rel="canonical" href="https://craftlab-ai.github.io/pillowfort-desktop/">
+<link rel="alternate" hreflang="en" href="https://craftlab-ai.github.io/pillowfort-desktop/?lang=en">
+<link rel="alternate" hreflang="pt-BR" href="https://craftlab-ai.github.io/pillowfort-desktop/?lang=pt">
+<link rel="alternate" hreflang="x-default" href="https://craftlab-ai.github.io/pillowfort-desktop/">
+<link rel="icon" type="image/svg+xml" href="assets/craftlab-mark.svg">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#0A0A0B">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CraftLab AI">
+<meta property="og:title" content="Pillowfort Desktop — AI 2D/3D Game Studio in Rust | CraftLab AI">
+<meta property="og:description" content="Prompt-to-game creation, In-Canvas visual editing, background hot-swap, procedural sprites & retro WAV SFX, and standalone ZIP export. Built in Rust + Tauri v2.">
+<meta property="og:url" content="https://craftlab-ai.github.io/pillowfort-desktop/">
+<meta property="og:image" content="https://craftlab-ai.github.io/pillowfort-desktop/assets/pillowfort-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pillowfort Desktop — AI 2D/3D Game Studio in Rust">
+<meta name="twitter:description" content="Create & edit playable 2D/3D games locally with Antigravity CLI, In-Canvas drawing, background hot-swap, and ZIP export. Open-source MIT by CraftLab AI.">
+<meta name="twitter:image" content="https://craftlab-ai.github.io/pillowfort-desktop/assets/pillowfort-og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://craftlab-ai.github.io/#org",
+      "name": "CraftLab AI",
+      "url": "https://craftlab-ai.github.io/",
+      "sameAs": ["https://github.com/craftlab-ai"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Pillowfort Desktop",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+      "softwareVersion": "0.1.0",
+      "inLanguage": ["en", "pt-BR"],
+      "url": "https://craftlab-ai.github.io/pillowfort-desktop/",
+      "downloadUrl": "https://github.com/craftlab-ai/pillowfort-desktop/releases/latest",
+      "license": "https://opensource.org/licenses/MIT",
+      "screenshot": "https://craftlab-ai.github.io/pillowfort-desktop/assets/pillowfort-og.png",
+      "description": "AI-native 2D/3D Game Studio in Rust + Tauri v2 with In-Canvas visual editing, background hot-swap, procedural assets, Antigravity CLI integration, remix, and ZIP export.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@id": "https://craftlab-ai.github.io/#org" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "pillowfort-desktop",
+      "codeRepository": "https://github.com/craftlab-ai/pillowfort-desktop",
+      "programmingLanguage": ["Rust", "JavaScript", "HTML"],
+      "license": "https://opensource.org/licenses/MIT",
+      "author": { "@id": "https://craftlab-ai.github.io/#org" }
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #0A0A0B;
+    --bg-elev: #121316;
+    --bg-card: #15171C;
+    --border: #23262E;
+    --border-strong: #323744;
+    --text: #F6F7F2;
+    --muted: #A1A7B3;
+    --accent: #C8F542;
+    --accent-dim: rgba(200, 245, 66, 0.12);
+    --accent-glow: rgba(200, 245, 66, 0.28);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body {
+    background:
+      radial-gradient(900px 420px at 50% -10%, rgba(200,245,66,0.09), transparent 65%),
+      linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 40;
+    backdrop-filter: blur(14px);
+    background: rgba(10, 10, 11, 0.82);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand img { width: 30px; height: 30px; border-radius: 7px; }
+  .brand-tag {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    background: var(--accent-dim); border: 1px solid var(--accent-glow);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .lang-btn {
+    background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; font-family: var(--mono); font-size: 12px; cursor: pointer;
+  }
+  .lang-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    cursor: pointer; border: 1px solid transparent;
+  }
+  .btn-primary {
+    background: var(--accent); color: #0A0A0B;
+    box-shadow: 0 0 28px rgba(200,245,66,0.22);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 36px rgba(200,245,66,0.38); }
+  .btn-ghost {
+    background: var(--bg-elev); color: var(--text); border-color: var(--border-strong);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 7px 13px; font-size: 13px; }
+
+  /* Hero */
+  .hero { padding: 74px 0 46px; text-align: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: var(--bg-elev); border: 1px solid var(--border-strong);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    margin-bottom: 22px;
+  }
+  .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .hero h1 {
+    font-size: clamp(36px, 6vw, 64px); line-height: 1.06; letter-spacing: -0.035em;
+    max-width: 920px; margin: 0 auto 20px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    max-width: 720px; margin: 0 auto 30px; font-size: clamp(16px, 2vw, 19px); color: var(--muted);
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 42px; }
+
+  /* Metrics bar */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    max-width: 880px; margin: 0 auto 44px;
+  }
+  .metric {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px;
+  }
+  .metric-val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); }
+  .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Video showcase */
+  .video-frame {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: #0D0E12;
+    box-shadow: 0 28px 90px rgba(0,0,0,0.65), 0 0 0 1px rgba(200,245,66,0.08);
+  }
+  .window-bar {
+    height: 36px; padding: 0 14px; background: #14161B; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .dots { display: flex; gap: 7px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; background: #2A2E38; }
+  .dots i:first-child { background: #FF5F56; }
+  .dots i:nth-child(2) { background: #FFBD2E; }
+  .dots i:nth-child(3) { background: #27C93F; }
+  .video-frame video { display: block; width: 100%; height: auto; background: #0A0A0B; }
+
+  /* Sections */
+  section { padding: 72px 0; }
+  .sec-head { max-width: 680px; margin-bottom: 36px; }
+  .sec-kicker { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .sec-head h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 10px; }
+  .sec-head p { color: var(--muted); font-size: 16px; }
+
+  /* Feature cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 22px; transition: border-color .15s ease, transform .15s ease;
+  }
+  .card:hover { border-color: var(--accent-glow); transform: translateY(-2px); }
+  .card-icon {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--accent-dim); color: var(--accent); font-family: var(--mono); font-weight: 700;
+    margin-bottom: 14px; font-size: 15px;
+  }
+  .card h3 { font-size: 17px; margin-bottom: 8px; letter-spacing: -0.01em; }
+  .card p { font-size: 14px; color: var(--muted); }
+
+  /* Gallery */
+  .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .shot {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; cursor: pointer; transition: border-color .15s ease;
+  }
+  .shot:hover { border-color: var(--accent); }
+  .shot img { width: 100%; display: block; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: #0B0C0E; }
+  .shot-cap { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .shot-cap strong { font-size: 14px; }
+  .shot-cap span { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+  /* Crates table */
+  .crates-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .crate {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .crate code { color: var(--accent); font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .crate p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  /* Code box */
+  .code-card {
+    background: #0E1014; border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 20px 22px; font-family: var(--mono); font-size: 13px; overflow-x: auto;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  }
+  .code-card pre { color: #E2E8F0; line-height: 1.7; }
+  .code-card .c { color: #64748B; }
+  .copy-btn {
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 8px; font-family: var(--mono); font-size: 12px; cursor: pointer; flex-shrink: 0;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border); padding: 36px 0; color: var(--muted); font-size: 14px;
+  }
+  .foot-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .foot-links { display: flex; gap: 18px; }
+  .foot-links a:hover { color: var(--accent); }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 100; background: rgba(6,7,9,0.92);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 94vw; max-height: 88vh; border-radius: 12px; border: 1px solid var(--border-strong); }
+
+  @media (max-width: 900px) {
+    .grid-3, .crates-grid { grid-template-columns: repeat(2, 1fr); }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 620px) {
+    .grid-3, .gallery, .crates-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <img src="assets/craftlab-mark.svg" alt="CraftLab AI">
+      <span>Pillowfort Desktop</span>
+      <span class="brand-tag">RUST · TAURI V2</span>
+    </a>
+    <div class="nav-links">
+      <a href="#demo" data-i18n="nav_demo">Live Demo</a>
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#gallery" data-i18n="nav_gallery">Screenshots</a>
+      <a href="#architecture" data-i18n="nav_arch">Rust Crates</a>
+      <a href="#install" data-i18n="nav_install">Install</a>
+    </div>
+    <div class="nav-right">
+      <button id="lang-toggle" class="lang-btn" type="button">PT-BR</button>
+      <a class="btn btn-primary btn-sm" href="https://github.com/craftlab-ai/pillowfort-desktop/releases/latest" target="_blank" rel="noopener" data-i18n="nav_download">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="pill">
+      <span class="pill-dot"></span>
+      <span data-i18n="hero_pill">CraftLab AI · Antigravity Subscription Built-In (Zero API Key)</span>
+    </div>
+    <h1 data-i18n-html="hero_title">Create &amp; Edit <span>Playable 2D/3D Games</span> with AI on Your Desktop.</h1>
+    <p data-i18n="hero_sub">
+      An open-source Rust + Tauri v2 desktop game studio inspired by Google Labs Pillowfort. Turn prompts into live games, draw edits directly over the canvas, hot-swap revisions in the background, remix, and export standalone ZIP bundles.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/craftlab-ai/pillowfort-desktop/releases/latest" target="_blank" rel="noopener" data-i18n="cta_download">⬇ Download Native Installer</a>
+      <a class="btn btn-ghost" href="https://github.com/craftlab-ai/pillowfort-desktop" target="_blank" rel="noopener" data-i18n="cta_github">★ View on GitHub</a>
+      <a class="btn btn-ghost" href="#demo" data-i18n="cta_watch">▶ Watch Live Run</a>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-val">7 Crates</div>
+        <div class="metric-lbl" data-i18n="m_crates">Modular Rust Workspace</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">agy CLI</div>
+        <div class="metric-lbl" data-i18n="m_agy">Zero-Key Antigravity Auth</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">In-Canvas</div>
+        <div class="metric-lbl" data-i18n="m_canvas">Draw + Pins Over Live Game</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">MIT</div>
+        <div class="metric-lbl" data-i18n="m_mit">100% Local-First &amp; Open</div>
+      </div>
+    </div>
+
+    <div id="demo" class="video-frame">
+      <div class="window-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Pillowfort Desktop — Live Demo: Creating &amp; Iterating "Cyber Dash Craft"</span>
+        <span>HD · MP4</span>
+      </div>
+      <video autoplay muted loop playsinline controls poster="assets/shot-gameplay.png">
+        <source src="assets/pillowfort-demo.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker" data-i18n="feat_kicker">Capabilities</div>
+      <h2 data-i18n="feat_title">Every tool you need from first prompt to playable ZIP.</h2>
+      <p data-i18n="feat_sub">Designed for rapid creative iteration without browser latency, cloud lock-in, or complex engine boilerplate.</p>
+    </div>
+    <div class="grid-3">
+      <article class="card">
+        <div class="card-icon">01</div>
+        <h3 data-i18n="f1_t">Antigravity Subscription + BYOK</h3>
+        <p data-i18n="f1_d">Uses your authenticated Antigravity CLI (<code>agy --print</code>) out of the box with zero API keys, plus optional BYOK for Gemini, OpenAI, and Anthropic.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">02</div>
+        <h3 data-i18n="f2_t">In-Canvas Visual Editing</h3>
+        <p data-i18n="f2_d">Draw freehand strokes, circles, rectangles, arrows, or drop numbered Pins right on top of the game. Rust composites screenshot + markup for multimodal AI edits.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">03</div>
+        <h3 data-i18n="f3_t">Background Hot-Swap</h3>
+        <p data-i18n="f3_d">Keep playing v1 while the AI builds v2 in the background. Apply updates with one click or roll back to any snapshot on the Versions Timeline.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">04</div>
+        <h3 data-i18n="f4_t">Procedural Sprites &amp; Retro SFX</h3>
+        <p data-i18n="f4_d">Built-in <code>pf-assets</code> crate generates symmetric pixel-art sprites and pure-Rust 44.1 kHz WAV sound effects (Jump, Coin, Laser, Explosion, Powerup).</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">05</div>
+        <h3 data-i18n="f5_t">Sandboxed game:// Runtime</h3>
+        <p data-i18n="f5_d">Custom Tauri protocol serves each revision from local SQLite + atomic storage with strict path traversal guards and automatic JS error capture.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">06</div>
+        <h3 data-i18n="f6_t">One-Click Remix &amp; ZIP Export</h3>
+        <p data-i18n="f6_d">Fork built-in templates or your own games instantly, and export self-contained playable <code>.zip</code> packages ready to share anywhere.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker" data-i18n="gal_kicker">Real Captures</div>
+      <h2 data-i18n="gal_title">Captured live while building a brand-new game.</h2>
+      <p data-i18n="gal_sub">Click any screenshot to inspect full-resolution frames from the Windows desktop app.</p>
+    </div>
+    <div class="gallery">
+      <figure class="shot" data-full="assets/shot-settings.png">
+        <img src="assets/shot-settings.png" alt="Antigravity Subscription Settings">
+        <figcaption class="shot-cap">
+          <strong data-i18n="g1">Antigravity CLI Subscription Setup</strong>
+          <span>01 · ZERO-KEY AI</span>
+        </figcaption>
+      </figure>
+      <figure class="shot" data-full="assets/shot-new-game.png">
+        <img src="assets/shot-new-game.png" alt="Prompt-to-Game New Project Modal">
+        <figcaption class="shot-cap">
+          <strong data-i18n="g2">Creating "Cyber Dash Craft" from Prompt</strong>
+          <span>02 · GENERATE</span>
+        </figcaption>
+      </figure>
+      <figure class="shot" data-full="assets/shot-in-canvas.png">
+        <img src="assets/shot-in-canvas.png" alt="In-Canvas Visual Editing">
+        <figcaption class="shot-cap">
+          <strong data-i18n="g3">Drawing Visual Edits Over the Live Canvas</strong>
+          <span>03 · IN-CANVAS</span>
+        </figcaption>
+      </figure>
+      <figure class="shot" data-full="assets/shot-gameplay.png">
+        <img src="assets/shot-gameplay.png" alt="Generated Game Live Gameplay & Export">
+        <figcaption class="shot-cap">
+          <strong data-i18n="g4">Live Gameplay, Versions Timeline &amp; ZIP Export</strong>
+          <span>04 · PLAY &amp; SHIP</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker" data-i18n="arch_kicker">Rust Workspace</div>
+      <h2 data-i18n="arch_title">Clean, modular &amp; CI-verified Rust crates.</h2>
+      <p data-i18n="arch_sub">Every subsystem lives in its own focused crate with unit tests and strict <code>clippy -D warnings</code> enforcement.</p>
+    </div>
+    <div class="crates-grid">
+      <div class="crate"><code>pf-core</code><p>Domain models, revisions, annotations, AI provider config.</p></div>
+      <div class="crate"><code>pf-storage</code><p>SQLite metadata, atomic disk revisions &amp; path sanitization.</p></div>
+      <div class="crate"><code>pf-ai</code><p>Antigravity CLI (<code>agy --print</code>) + Gemini/OpenAI/Anthropic.</p></div>
+      <div class="crate"><code>pf-canvas</code><p>Screenshot + vector strokes &amp; numbered pins compositor.</p></div>
+      <div class="crate"><code>pf-assets</code><p>Procedural pixel sprites &amp; 44.1 kHz retro WAV SFX synth.</p></div>
+      <div class="crate"><code>pf-runtime</code><p>Sandboxed <code>game://</code> protocol &amp; console error bridge.</p></div>
+      <div class="crate"><code>pf-exporter</code><p>Self-contained playable <code>.zip</code> bundle generator.</p></div>
+      <div class="crate"><code>apps/desktop</code><p>Tauri v2 shell, IPC commands &amp; Studio frontend.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-kicker" data-i18n="inst_kicker">Get Started</div>
+      <h2 data-i18n="inst_title">Download the installer or build from source in seconds.</h2>
+    </div>
+    <div class="code-card">
+      <pre id="cmd-block"><span class="c"># Clone &amp; run Pillowfort Desktop from source (Rust 1.80+)</span>
+git clone https://github.com/craftlab-ai/pillowfort-desktop.git
+cd pillowfort-desktop
+cargo test --workspace
+cargo run -p pillowfort-desktop</pre>
+      <button id="copy-cmd" class="copy-btn" type="button">Copy</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div class="brand">
+      <img src="assets/craftlab-mark.svg" alt="CraftLab AI">
+      <span>CraftLab AI · Pillowfort Desktop (MIT)</span>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/craftlab-ai/pillowfort-desktop" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/craftlab-ai/pillowfort-desktop/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/craftlab-ai" target="_blank" rel="noopener">CraftLab AI Org</a>
+    </div>
+  </div>
+</footer>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+  <img id="lightbox-img" src="" alt="Preview">
+</div>
+
+<script>
+const I18N = {
+  en: {
+    nav_demo: "Live Demo", nav_features: "Features", nav_gallery: "Screenshots", nav_arch: "Rust Crates", nav_install: "Install", nav_download: "Download",
+    hero_pill: "CraftLab AI · Antigravity Subscription Built-In (Zero API Key)",
+    hero_title: "Create &amp; Edit <span>Playable 2D/3D Games</span> with AI on Your Desktop.",
+    hero_sub: "An open-source Rust + Tauri v2 desktop game studio inspired by Google Labs Pillowfort. Turn prompts into live games, draw edits directly over the canvas, hot-swap revisions in the background, remix, and export standalone ZIP bundles.",
+    cta_download: "⬇ Download Native Installer", cta_github: "★ View on GitHub", cta_watch: "▶ Watch Live Run",
+    m_crates: "Modular Rust Workspace", m_agy: "Zero-Key Antigravity Auth", m_canvas: "Draw + Pins Over Live Game", m_mit: "100% Local-First & Open",
+    feat_kicker: "Capabilities", feat_title: "Every tool you need from first prompt to playable ZIP.", feat_sub: "Designed for rapid creative iteration without browser latency, cloud lock-in, or complex engine boilerplate.",
+    f1_t: "Antigravity Subscription + BYOK", f1_d: "Uses your authenticated Antigravity CLI (agy --print) out of the box with zero API keys, plus optional BYOK for Gemini, OpenAI, and Anthropic.",
+    f2_t: "In-Canvas Visual Editing", f2_d: "Draw freehand strokes, circles, rectangles, arrows, or drop numbered Pins right on top of the game. Rust composites screenshot + markup for multimodal AI edits.",
+    f3_t: "Background Hot-Swap", f3_d: "Keep playing v1 while the AI builds v2 in the background. Apply updates with one click or roll back to any snapshot on the Versions Timeline.",
+    f4_t: "Procedural Sprites & Retro SFX", f4_d: "Built-in pf-assets crate generates symmetric pixel-art sprites and pure-Rust 44.1 kHz WAV sound effects (Jump, Coin, Laser, Explosion, Powerup).",
+    f5_t: "Sandboxed game:// Runtime", f5_d: "Custom Tauri protocol serves each revision from local SQLite + atomic storage with strict path traversal guards and automatic JS error capture.",
+    f6_t: "One-Click Remix & ZIP Export", f6_d: "Fork built-in templates or your own games instantly, and export self-contained playable .zip packages ready to share anywhere.",
+    gal_kicker: "Real Captures", gal_title: "Captured live while building a brand-new game.", gal_sub: "Click any screenshot to inspect full-resolution frames from the Windows desktop app.",
+    g1: "Antigravity CLI Subscription Setup", g2: 'Creating "Cyber Dash Craft" from Prompt', g3: "Drawing Visual Edits Over the Live Canvas", g4: "Live Gameplay, Versions Timeline & ZIP Export",
+    arch_kicker: "Rust Workspace", arch_title: "Clean, modular & CI-verified Rust crates.", arch_sub: "Every subsystem lives in its own focused crate with unit tests and strict clippy -D warnings enforcement.",
+    inst_kicker: "Get Started", inst_title: "Download the installer or build from source in seconds."
+  },
+  pt: {
+    nav_demo: "Demo ao Vivo", nav_features: "Recursos", nav_gallery: "Screenshots", nav_arch: "Crates Rust", nav_install: "Instalar", nav_download: "Baixar",
+    hero_pill: "CraftLab AI · Assinatura Antigravity Integrada (Sem API Key)",
+    hero_title: "Crie e Edite <span>Jogos 2D/3D Jogáveis</span> com IA no seu Desktop.",
+    hero_sub: "Estúdio desktop open-source em Rust + Tauri v2 inspirado no Google Labs Pillowfort. Transforme prompts em jogos jogáveis, desenhe edições direto sobre o canvas, aplique versões em background (hot-swap), faça remix e exporte pacotes ZIP.",
+    cta_download: "⬇ Baixar Instalador Nativo", cta_github: "★ Ver no GitHub", cta_watch: "▶ Ver Vídeo ao Vivo",
+    m_crates: "Workspace Rust Modular", m_agy: "Antigravity Sem API Key", m_canvas: "Desenho + Pins no Canvas", m_mit: "100% Local-First e Open",
+    feat_kicker: "Recursos", feat_title: "Todas as ferramentas do primeiro prompt até o ZIP jogável.", feat_sub: "Feito para iteração criativa ultrarrápida sem depender de nuvem fechada ou engines pesadas.",
+    f1_t: "Assinatura Antigravity + BYOK", f1_d: "Usa sua assinatura Antigravity via agy CLI nativamente sem chave de API, além de suporte opcional BYOK para Gemini, OpenAI e Anthropic.",
+    f2_t: "Edição Visual In-Canvas", f2_d: "Desenhe traços livres, círculos, retângulos, setas ou fixe Pins numerados direto sobre o jogo. O Rust compõe screenshot + anotações para a IA.",
+    f3_t: "Hot-Swap em Segundo Plano", f3_d: "Continue jogando a v1 enquanto a IA gera a v2 em background. Aplique com um clique ou faça rollback na Timeline de Versões.",
+    f4_t: "Sprites Procedurais e SFX Retrô", f4_d: "A crate pf-assets gera sprites pixel-art determinísticos e efeitos sonoros WAV 44.1 kHz em Rust puro (Jump, Coin, Laser, Explosion, Powerup).",
+    f5_t: "Runtime Isolado game://", f5_d: "Protocolo customizado serve cada revisão via SQLite + armazenamento atômico com proteção contra path traversal e captura de erros JS.",
+    f6_t: "Remix em 1 Clique e Export ZIP", f6_d: "Faça fork de templates ou dos seus jogos na hora e exporte pacotes .zip autônomos prontos para rodar em qualquer navegador.",
+    gal_kicker: "Capturas Reais", gal_title: "Gravado ao vivo criando um jogo novo do zero.", gal_sub: "Clique em qualquer imagem para ampliar em alta resolução direto do app desktop.",
+    g1: "Assinatura Antigravity CLI Conectada", g2: 'Criando "Cyber Dash Craft" por Prompt', g3: "Edição Visual In-Canvas Sobre o Jogo", g4: "Gameplay ao Vivo, Versões e Export ZIP",
+    arch_kicker: "Workspace Rust", arch_title: "Crates Rust modulares, limpas e validadas no CI.", arch_sub: "Cada subsistema vive em sua própria crate com testes unitários e clippy -D warnings.",
+    inst_kicker: "Começar Agora", inst_title: "Baixe o instalador nativo ou compile do código-fonte em segundos."
+  }
+};
+
+let lang = new URLSearchParams(location.search).get("lang") === "pt" || (navigator.language || "").startsWith("pt") ? "pt" : "en";
+function applyLang() {
+  const dict = I18N[lang];
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => {
+    const k = el.getAttribute("data-i18n-html");
+    if (dict[k]) el.innerHTML = dict[k];
+  });
+  document.getElementById("lang-toggle").textContent = lang === "pt" ? "EN" : "PT-BR";
+}
+document.getElementById("lang-toggle").addEventListener("click", () => {
+  lang = lang === "pt" ? "en" : "pt";
+  applyLang();
+});
+applyLang();
+
+// Lightbox
+const lb = document.getElementById("lightbox");
+const lbImg = document.getElementById("lightbox-img");
+document.querySelectorAll(".shot").forEach(card => {
+  card.addEventListener("click", () => {
+    lbImg.src = card.getAttribute("data-full");
+    lb.classList.add("open");
+  });
+});
+lb.addEventListener("click", () => lb.classList.remove("open"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+
+// Copy command
+document.getElementById("copy-cmd").addEventListener("click", async () => {
+  const txt = document.getElementById("cmd-block").innerText;
+  await navigator.clipboard.writeText(txt);
+  const btn = document.getElementById("copy-cmd");
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = "Copy", 1500);
+});
+</script>
+</body>
+</html>
